@@ -2,25 +2,21 @@
 
 // const sql = postgres(process.env.POSTGRES_URL!, { ssl: 'require' });
 
-// async function listInvoices() {
+// async function listOrders() {
 // 	const data = await sql`
-//     SELECT invoices.amount, customers.name
-//     FROM invoices
-//     JOIN customers ON invoices.customer_id = customers.id
-//     WHERE invoices.amount = 666;
+//     SELECT orders.state, customers.id
+//     FROM orders
+//     JOIN customers ON orders.customer_id = customers.id
+//     WHERE orders.state = 'Antioquia' ;
 //   `;
 
 // 	return data;
 // }
 
-export async function GET() {
-  return Response.json({
-    message:
-      'Uncomment this file and remove this line. You can delete this file when you are finished.',
-  });
-  // try {
-  // 	return Response.json(await listInvoices());
-  // } catch (error) {
-  // 	return Response.json({ error }, { status: 500 });
-  // }
-}
+// export async function GET() {
+//   try {
+//   	return Response.json(await listOrders());
+//   } catch (error) {
+//   	return Response.json({ error }, { status: 500 });
+//   }
+// }

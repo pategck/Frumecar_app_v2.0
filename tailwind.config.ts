@@ -17,6 +17,8 @@ const config: Config = {
           500: '#0070F3',
           600: '#2F6FEB',
         },
+        yellow: {600:'#FFD504',},
+        darkgray: '#3A3C3C',
       },
     },
     keyframes: {

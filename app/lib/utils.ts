@@ -1,35 +1,100 @@
 import { Revenue } from './definitions';
 
-export const formatCurrency = (amount: number) => {
-  return (amount / 100).toLocaleString('en-US', {
-    style: 'currency',
-    currency: 'USD',
+export const formatCurrency = (amount: number | string) => {
+  const value = Number(amount) || 0;
+
+  return value.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   });
 };
 
+// utils/dates.ts
 export const formatDateToLocal = (
-  dateStr: string,
-  locale: string = 'en-US',
-) => {
-  const date = new Date(dateStr);
-  const options: Intl.DateTimeFormatOptions = {
+  input: unknown,
+  locale: string = 'es-ES'
+): string => {
+  if (input === null || input === undefined || input === '') return '';
+
+  let year: number | null = null;
+  let month: number | null = null; // 1..12
+  let day: number | null = null;
+
+  // 1) Si viene como string "YYYY-MM-DD" (caso Postgres DATE)
+  if (typeof input === 'string') {
+    const s = input.trim();
+
+    // a) Formato exacto YYYY-MM-DD
+    const isoDateMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (isoDateMatch) {
+      year = Number(isoDateMatch[1]);
+      month = Number(isoDateMatch[2]);
+      day = Number(isoDateMatch[3]);
+    } else {
+      // b) Si viene como ISO "YYYY-MM-DDTHH:MM:SSZ" o con offset, parsear y tomar UTC Y/M/D
+      const parsed = new Date(s);
+      if (!isNaN(parsed.getTime())) {
+        year = parsed.getUTCFullYear();
+        month = parsed.getUTCMonth() + 1;
+        day = parsed.getUTCDate();
+      } else {
+        // fallback: intentar separar por / o otros formatos comunes
+        const alt = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+        if (alt) {
+          year = Number(alt[1]);
+          month = Number(alt[2]);
+          day = Number(alt[3]);
+        }
+      }
+    }
+  }
+  // 2) Si viene como objeto Date (posible salida del driver)
+  else if (input instanceof Date) {
+    // Usar componentes UTC para evitar shifts introducidos por el driver
+    year = input.getUTCFullYear();
+    month = input.getUTCMonth() + 1;
+    day = input.getUTCDate();
+  }
+  // 3) Si es number (timestamp ms)
+  else if (typeof input === 'number') {
+    const parsed = new Date(input);
+    if (!isNaN(parsed.getTime())) {
+      year = parsed.getUTCFullYear();
+      month = parsed.getUTCMonth() + 1;
+      day = parsed.getUTCDate();
+    }
+  }
+
+  // Si no pudimos extraer, devolver el input tal cual (safe fallback)
+  if (!year || !month || !day) {
+    // si es string, devolverlo; si no, cadena vacía
+    return typeof input === 'string' ? input : '';
+  }
+
+  // Construir fecha local usando Y/M/D (esto evita shift de zona horaria)
+  const safeLocalDate = new Date(year, month - 1, day);
+
+  return safeLocalDate.toLocaleDateString(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
-  };
-  const formatter = new Intl.DateTimeFormat(locale, options);
-  return formatter.format(date);
+  });
 };
 
-export const generateYAxis = (revenue: Revenue[]) => {
-  // Calculate what labels we need to display on the y-axis
-  // based on highest record and in 1000s
-  const yAxisLabels = [];
-  const highestRecord = Math.max(...revenue.map((month) => month.revenue));
-  const topLabel = Math.ceil(highestRecord / 1000) * 1000;
+export const generateYAxis = (revenue: { day: string; revenue: number }[], step = 10000) => {
+  // Si no hay datos, devolvemos un eje mínimo
+  if (!revenue || revenue.length === 0) {
+    return { yAxisLabels: ['$0K'], topLabel: 0 };
+  }
 
-  for (let i = topLabel; i >= 0; i -= 1000) {
-    yAxisLabels.push(`$${i / 1000}K`);
+  const highest = Math.max(...revenue.map((r) => r.revenue));
+  const topLabel = Math.ceil(highest / step) * step;
+
+  const yAxisLabels: string[] = [];
+  for (let v = topLabel; v >= 0; v -= step) {
+    yAxisLabels.push(`$${v / 1000}K`);
   }
 
   return { yAxisLabels, topLabel };
