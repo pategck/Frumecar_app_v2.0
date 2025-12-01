@@ -1,5 +1,14 @@
 'use server';
 
+import { z } from 'zod';
+import bcrypt from 'bcrypt';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { v4 as uuidv4 } from 'uuid';
+import { signIn } from '@/auth';
+import { AuthError } from 'next-auth';
+import sql from './db';
+
 // Obtener órdenes por planta
 export async function getOrdersByPlant(plantId: string) {
     try {
@@ -12,17 +21,6 @@ export async function getOrdersByPlant(plantId: string) {
         return { success: false, error: error instanceof Error ? error.message : 'Error al obtener órdenes por planta' };
     }
 }
-
-import { z } from 'zod';
-import bcrypt from 'bcrypt';
-import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
-import postgres from 'postgres';
-import { v4 as uuidv4 } from 'uuid';
-import { signIn } from '@/auth';
-import { AuthError } from 'next-auth';
-
-const sql = postgres(process.env.POSTGRES_URL!, { ssl: 'require' });
 
 // ===== SCHEMAS =====
 

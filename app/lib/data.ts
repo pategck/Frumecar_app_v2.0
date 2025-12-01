@@ -1,4 +1,3 @@
-import postgres from 'postgres';
 import {
   Revenue,
   LatestOrder,
@@ -8,8 +7,7 @@ import {
   Truck
 } from './definitions';
 import { formatCurrency } from './utils';
-
-const sql = postgres(process.env.POSTGRES_URL!, { ssl: 'require' });
+import sql from './db';
 
 export async function fetchRevenue() {
   try {
