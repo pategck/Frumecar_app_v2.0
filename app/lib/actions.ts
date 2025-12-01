@@ -382,9 +382,9 @@ export async function deleteTruck(id: string) {
     try {
         await sql`DELETE FROM trucks WHERE id = ${id}`;
         revalidatePath('/dashboard/trucks');
-        return { message: 'Camión eliminado.' };
     } catch (error) {
-        return { message: 'Error de base de datos: Fallo al eliminar camión.' };
+        console.error('Database Error:', error);
+        throw new Error('Failed to delete truck.');
     }
 }
 
